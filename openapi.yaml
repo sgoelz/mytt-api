@@ -922,6 +922,12 @@ paths:
         Lädt den aktuellen Live-Status einer laufenden oder abgeschlossenen Begegnung.
         
         Enthält Spielstände, Aufstellungen und Einzelergebnisse.
+
+        **Beobachtetes Verhalten:** Auch ohne `live: true` kann die Antwort bereits
+        einen Mannschaftsstand und Einzelergebnisse enthalten. Das `live`-Flag
+        sollte deshalb nicht als Prüfung verwendet werden, ob überhaupt ein
+        Spielstand vorhanden ist. Ohne bestätigtes Live-Signal empfiehlt sich
+        die Kennzeichnung als zuletzt gemeldeter Stand mit Abrufzeitpunkt.
         
         **Öffentlich zugänglich.**
       security: []
@@ -946,7 +952,7 @@ paths:
                     properties:
                       live:
                         type: boolean
-                        description: Ob die Begegnung aktuell live läuft
+                        description: Live-Signal; ein Spielstand kann auch ohne `true` vorhanden sein.
                       is_completed:
                         type: boolean
                         description: Ob die Begegnung abgeschlossen ist
