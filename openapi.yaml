@@ -484,7 +484,10 @@ paths:
       description: |
         Globale Suche nach Spieler*innen (nach Name).
         
-        Gibt Spieler mit ihrer NUID, Vereinszugehörigkeit und TTR-Wert zurück.
+        Gibt unter anderem die NUID und Vereinszugehörigkeit zurück. In den
+        beobachteten Antworten enthält die Spielersuche keinen TTR- oder Q-TTR-Wert.
+        Für Q-TTR-Werte kann die öffentliche Andro-Rangliste verwendet werden;
+        sie lässt sich mit `clubnr` auf einen Verein eingrenzen.
         Mindestens 3 Zeichen erforderlich.
         
         **Öffentlich zugänglich**, aber Rate-Limited (90 Requests/Stunde).
@@ -2652,6 +2655,11 @@ paths:
       description: |
         Lädt die offiziellen Mannschaftsmeldungen der Gruppe.
         Zeigt die **Aufstellungsreihenfolge** (Brett 1.1, 1.2...), den Q-TTR-Wert der Meldung und Status-Vermerke (SBE, NES).
+
+        **Beobachteter Fehlerfall:** Auch bei HTTP 200 kann die JSON-Antwort
+        `data: null` und ein `error`-Objekt mit `code: 449` enthalten. Daher
+        zusätzlich zum HTTP-Status den Antwortinhalt prüfen. In diesem Fall
+        vorhandene Cache-Daten verwenden und nicht sofort erneut anfragen.
       security: []
       parameters:
         - $ref: '#/components/parameters/association'
@@ -2705,6 +2713,7 @@ paths:
                 properties:
                   data:
                     type: object
+                    nullable: true
                     properties:
                       teampools:
                         type: array
@@ -2794,8 +2803,15 @@ paths:
                     type: string
                     example: "493079"
                   error:
-                    type: string
-                    nullable: true
+                    description: Fehlerdetails; in einer beobachteten Antwort ein Objekt mit Code 449.
+                    oneOf:
+                      - type: string
+                        nullable: true
+                      - type: object
+                        properties:
+                          code:
+                            type: integer
+                            example: 449
 
   /click-tt/{association}/{season}/ligen/{league_slug}/gruppe/{groupId}/gruppen-ranglisten/{match_type}/{filter}:
     get:
@@ -4406,6 +4422,8 @@ paths:
         
         **Technisch:** Diese Seite wird von der Remix **Splat Route (`routes/$`)** bedient.
         Der Parameter `_data` muss zwingend auf `routes/$` gesetzt werden.
+        Die Ranglistendaten stehen unter `pageContent.blockLoaderData.<block-id>`;
+        die Block-ID ist dynamisch.
       security:
         - {} # Optional: Ohne Auth nur Q-TTR
         - cookieAuth: [] # Mit Auth: TTR wählbar
@@ -4526,6 +4544,14 @@ paths:
             type: string
           description: "Verbandskürzel (oft leer, wenn 'as' gesetzt ist)"
 
+        - name: clubnr
+          in: query
+          schema:
+            type: string
+            pattern: '^[0-9]+$'
+            example: "12345"
+          description: "Filter auf die Vereinsnummer; auch ohne Anmeldung verwendbar."
+
         # --- Pagination ---
         - name: results-per-page
           in: query
@@ -4540,7 +4566,7 @@ paths:
           schema:
             type: integer
             default: 1
-          description: "Seitennummer"
+          description: "Seitennummer, beginnend bei 1. Die Antwort `currentPage` ist dagegen 0-basiert."
 
         # --- Technischer Remix Parameter ---
         - name: _data
@@ -4560,13 +4586,16 @@ paths:
               schema:
                 type: object
                 properties:
-                  blockLoaderData:
+                  pageContent:
                     type: object
-                    description: |
-                      Die Daten befinden sich in einem dynamischen Key (Block-ID).
-                      Struktur: `blockLoaderData.<block-id>`.
-                    additionalProperties:
-                      $ref: '#/components/schemas/AndroRankingData'
+                    properties:
+                      blockLoaderData:
+                        type: object
+                        description: |
+                          Die Daten befinden sich in einem dynamischen Key (Block-ID).
+                          Struktur: `pageContent.blockLoaderData.<block-id>`.
+                        additionalProperties:
+                          $ref: '#/components/schemas/AndroRankingData'
                   userContentAccessLevel:
                     type: string
                     description: |
@@ -4580,73 +4609,17 @@ paths:
                     type: string
                     description: Aktuelle URL mit allen Query-Parametern
               example:
-                blockLoaderData:
-                  "f87d4e7c-83f1-4e68-b0ec-f12fc0f1b9d5":
-                    area: "all"
-                    association: "DE.WE.R3.19"
-                    district: "DE.WE.R3.19.13"
-                    continent: "Europa"
-                    country: "Deutschland"
-                    gender: "all"
-                    germansRanking: ""
-                    allPlayers: ""
-                    currentRanking: "no"
-                    ttrRange: [100, 2840]
-                    birthRange: [1925, 2016]
-                    resultsPerPage: 20
-                    currentPage: 0
-                    numberOfPages: 25
-                    resultLength: 500
-                    maxRows: 500
-                    entries:
-                      - rank: 19
-                        position: 1
-                        personId: "NU7535"
-                        firstname: "Dang"
-                        lastname: "Qiu"
-                        gender: "male"
-                        fedRank: 2611
-                        germanRank: 1
-                        germanSexRank: 1
-                        clubNr: "13118"
-                        clubName: "Borussia Düsseldorf"
-                        clubSexRank: 1
-                        fedNickname: "WTTV"
-                        country: "Deutschland"
-                        continent: "Europa"
-                        matchCount: 1559
-                        fewGames: 1559
-                        lastYearNoGames: "no"
-                        external_id: "482245c8-4e16-4714-8904-889536a33a20"
-                      - rank: 27
-                        position: 2
-                        personId: "NU218453"
-                        firstname: "Benedikt"
-                        lastname: "Duda"
-                        gender: "male"
-                        fedRank: 2597
-                        germanRank: 2
-                        germanSexRank: 2
-                        clubNr: "21608"
-                        clubName: "TTC Schwalbe Bergneustadt"
-                        clubSexRank: 1
-                        fedNickname: "WTTV"
-                        country: "Deutschland"
-                        continent: "Europa"
-                        matchCount: 1694
-                        fewGames: 1694
-                        lastYearNoGames: "no"
-                        external_id: "55dccd9e-a344-4e8f-ab46-bffffafa30ec"
-                    regions:
-                      associations:
-                        - name: "Nordrhein-Westfalen"
-                          pattern: "DE.WE.R3.19"
-                      districts:
-                        - name: "Rhein-Wupper"
-                          pattern: "DE.WE.R3.19.13"
-                      areas: []
-                userContentAccessLevel: "premium"
-                pageUrl: "https://www.mytischtennis.de/rankings/andro-rangliste?continent=Europa&country=Deutschland"
+                pageContent:
+                  blockLoaderData:
+                    "block-id":
+                      clubNr: "12345"
+                      resultsPerPage: 100
+                      currentPage: 0
+                      numberOfPages: 1
+                      entries:
+                        - personId: "NU99900001"
+                          clubNr: "12345"
+                          fedRank: 1400
 # -------------------------------------------------------------------
 # WIEDERVERWENDBARE KOMPONENTEN
 # -------------------------------------------------------------------
