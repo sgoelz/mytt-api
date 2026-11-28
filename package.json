@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Inoffizielle API-Dokumentation für myTischtennis.de",
   "scripts": {
-    "build": "redocly build-docs openapi.yaml -o docs/index.html --disableGoogleFont",
+    "build": "redocly build-docs openapi.yaml -o docs/index.html",
     "preview": "redocly preview-docs openapi.yaml",
     "lint": "redocly lint openapi.yaml"
   },
