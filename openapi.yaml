@@ -4430,6 +4430,11 @@ paths:
         Der Parameter `_data` muss zwingend auf `routes/$` gesetzt werden.
         Die Ranglistendaten stehen unter `pageContent.blockLoaderData.<block-id>`;
         die Block-ID ist dynamisch.
+
+        **Q-TTR-Stichtag:** Bei einem öffentlichen, vereinsgefilterten Abruf am
+        14.12.2026 enthielt der untersuchte Ranglistenblock keinen verifizierbaren
+        Stichtag für `fedRank`. Insbesondere beim Quartalswechsel lässt sich die
+        Zugehörigkeit des Werts zu einem Quartal daraus nicht sicher ableiten.
       security:
         - {} # Optional: Ohne Auth nur Q-TTR
         - cookieAuth: [] # Mit Auth: TTR wählbar
